@@ -1,0 +1,59 @@
+
+name: AR2140 Linux Kernel Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - kernelboot-new-openwrt
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout AR2140 repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison flex gcc-arm-linux-gnueabihf \
+            libssl-dev libelf-dev make python3
+
+      - name: Download Linux 7.3.10
+        run: |
+          git clone --depth 1 --branch v7.3.10 \
+            https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git linux
+
+      - name: Configure ARMv7 kernel
+        working-directory: linux
+        run: |
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- multi_v7_defconfig
+          scripts/config --enable SERIAL_AMBA_PL011
+          scripts/config --enable SERIAL_AMBA_PL011_CONSOLE
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+
+      - name: Compile kernel
+        working-directory: linux
+        run: |
+          make -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- zImage
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          cp linux/arch/arm/boot/zImage artifacts/
+          cp linux/.config artifacts/kernel.config
+          cp linux/System.map artifacts/
+          cp ar2140.dtb artifacts/ar2140-stock.dtb
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar2140-linux-7.3.10
+          path: artifacts/
+          if-no-files-found: error
