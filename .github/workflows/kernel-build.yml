@@ -23,19 +23,19 @@ jobs:
           sudo apt-get install -y \
             bc bison flex gcc-arm-linux-gnueabihf \
             libc6-dev-armhf-cross \
-            libssl-dev libelf-dev make python3
+            libssl-dev libelf-dev make python3 file
 
       - name: Download Linux 7.3.10
         run: |
           git clone --depth 1 --branch v7.3.10 \
-            https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git linux
+            https://kernel.org linux
 
       - name: Download BusyBox
         run: |
           git clone --depth 1 --branch 1_37_0 \
-            https://git.busybox.net/busybox busybox
+            https://busybox.net busybox
 
-           - name: Build static ARM BusyBox
+      - name: Build static ARM BusyBox
         working-directory: busybox
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- defconfig
@@ -77,7 +77,6 @@ jobs:
             > initramfs/init
 
           chmod +x initramfs/init
-
 
       - name: Configure ARMv7 kernel
         working-directory: linux
@@ -126,4 +125,3 @@ jobs:
           name: ar2140-linux-7.3.10-DarkFury
           path: artifacts/
           if-no-files-found: error
-
