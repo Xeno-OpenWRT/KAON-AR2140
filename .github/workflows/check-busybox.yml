@@ -1,0 +1,36 @@
+
+name: Check AR2140 BusyBox
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf libc6-dev-armhf-cross file
+
+      - name: Download BusyBox
+        run: |
+          git clone --depth 1 --branch 1_37_0 \
+            https://git.busybox.net/busybox
+
+      - name: Build BusyBox
+        working-directory: busybox
+        run: |
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- defconfig
+          sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
+          make -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-
+
+      - name: Inspect binary
+        working-directory: busybox
+        run: |
+          file busybox
+          readelf -h busybox
+          readelf -l busybox
