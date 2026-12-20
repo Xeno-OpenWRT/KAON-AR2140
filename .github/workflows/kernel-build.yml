@@ -35,7 +35,7 @@ jobs:
           git clone --depth 1 --branch 1_37_0 \
             https://git.busybox.net/busybox busybox
 
-      - name: Build static ARM BusyBox
+           - name: Build static ARM BusyBox
         working-directory: busybox
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- defconfig
@@ -45,7 +45,8 @@ jobs:
           grep -q '^CONFIG_STATIC=y' .config || echo 'CONFIG_STATIC=y' >> .config
           yes "" | make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- oldconfig
           make -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-
-          make CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
+          file "$GITHUB_WORKSPACE/initramfs/bin/busybox"
 
       - name: Create initramfs
         run: |
@@ -55,27 +56,28 @@ jobs:
           sudo mknod -m 600 initramfs/dev/console c 5 1
           sudo mknod -m 666 initramfs/dev/null c 1 3
 
-          cat > initramfs/init <<'EOF'
-          #!/bin/sh
-
-          mount -t devtmpfs devtmpfs /dev
-          mount -t proc proc /proc
-          mount -t sysfs sysfs /sys
-          mount -t tmpfs tmpfs /tmp
-
-          echo
-          echo "================================"
-          echo "  AR2140 Linux 7.3.10"
-          echo "  Kernel by DarkFury"
-          echo "================================"
-          echo
-          echo "BusyBox userspace ready."
-          echo
-
-          exec /bin/sh -i </dev/console >/dev/console 2>&1
-          EOF
+          printf '%s\n' \
+            '#!/bin/sh' \
+            '' \
+            'mount -t devtmpfs devtmpfs /dev' \
+            'mount -t proc proc /proc' \
+            'mount -t sysfs sysfs /sys' \
+            'mount -t tmpfs tmpfs /tmp' \
+            '' \
+            'echo' \
+            'echo "================================"' \
+            'echo "  AR2140 Linux 7.3.10"' \
+            'echo "  Kernel by DarkFury"' \
+            'echo "================================"' \
+            'echo' \
+            'echo "BusyBox userspace ready."' \
+            'echo' \
+            '' \
+            'exec /bin/sh -i </dev/console >/dev/console 2>&1' \
+            > initramfs/init
 
           chmod +x initramfs/init
+
 
       - name: Configure ARMv7 kernel
         working-directory: linux
