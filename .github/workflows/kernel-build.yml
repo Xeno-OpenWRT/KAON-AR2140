@@ -122,4 +122,4 @@ jobs:
           name: ar2140-linux-7.3.10-DarkFury
           path: artifacts/
           if-no-files-found: error
-```
+
