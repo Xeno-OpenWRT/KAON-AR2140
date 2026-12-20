@@ -25,10 +25,10 @@ jobs:
             libc6-dev-armhf-cross \
             libssl-dev libelf-dev make python3 file
 
-      - name: Download Linux 7.3.10
+           - name: Download Linux 7.3.10
         run: |
           git clone --depth 1 --branch v7.3.10 \
-            https://kernel.org linux
+            https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git linux
 
       - name: Download BusyBox
         run: |
