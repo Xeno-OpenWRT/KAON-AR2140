@@ -79,7 +79,7 @@ jobs:
 
           chmod +x initramfs/init
 
-      - name: Configure ARMv7 kernel
+            - name: Configure ARMv7 kernel
         working-directory: linux
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- multi_v7_defconfig
@@ -98,6 +98,30 @@ jobs:
           scripts/config --set-str INITRAMFS_SOURCE "$GITHUB_WORKSPACE/initramfs"
           scripts/config --set-str LOCALVERSION "-DarkFury-AR2140"
           scripts/config --disable LOCALVERSION_AUTO
+
+          # Broadcom NAND & UBI Flash Support
+          scripts/config --enable MTD
+          scripts/config --enable MTD_RAW_NAND
+          scripts/config --enable MTD_NAND_BRCMNAND
+          scripts/config --enable MTD_NAND_BRCMNAND_BCM63138
+          scripts/config --enable MTD_NAND_BRCMNAND_BCMBCA
+          scripts/config --enable MTD_UBI
+          scripts/config --enable UBIFS_FS
+
+          # Broadcom Ethernet & Switch Support
+          scripts/config --enable NET_VENDOR_BROADCOM
+          scripts/config --enable B53
+          scripts/config --enable B53_MMAP_DRIVER
+          scripts/config --enable NET_DSA
+          scripts/config --enable NET_DSA_BCM_SF2
+          scripts/config --enable SYSTEMPORT
+          scripts/config --enable BROADCOM_PHY
+          scripts/config --enable BCM7XXX_PHY
+
+          # Broadcom SMP (all 3 CPU cores)
+          scripts/config --enable ARCH_BCM
+          scripts/config --enable ARCH_BCMBCA
+          scripts/config --enable ARCH_BCM_63XX
 
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
 
