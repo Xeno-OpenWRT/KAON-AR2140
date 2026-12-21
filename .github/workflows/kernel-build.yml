@@ -1,3 +1,4 @@
+```yaml
 name: AR2140 Linux Kernel Build
 
 on:
@@ -79,7 +80,7 @@ jobs:
 
           chmod +x initramfs/init
 
-            - name: Configure ARMv7 kernel
+      - name: Configure ARMv7 kernel
         working-directory: linux
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- multi_v7_defconfig
@@ -150,3 +151,4 @@ jobs:
           name: ar2140-linux-7.3.10-DarkFury
           path: artifacts/
           if-no-files-found: error
+```
