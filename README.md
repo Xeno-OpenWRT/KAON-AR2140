@@ -51,7 +51,7 @@ So I recently got my hands on the Maxis WiFi 6 Router with their new WiFi 6 Home
 * Known Security Advisories:
   * CVE-2024-3659: Authenticated OS command injection vulnerability in the administrative web portal affecting firmware versions prior to 4.2.16 (tested down to 3.2.46).
 * UART / Serial Console:
-  * Standard 3.3V TTL UART pads are present on the PCB (GND, TX, RX, VCC(DONT USE FOR UART))
+  * Standard 3.3V TTL UART pads are present on the PCB 
 	* Typical Broadcom CFE / U-Boot baud rate is 115200
 ```
 
@@ -65,6 +65,7 @@ So I recently got my hands on the Maxis WiFi 6 Router with their new WiFi 6 Home
 * Command Prompt
 ```bash
 ssh MaxARSysOpr@<Router's IP>
+password is !!bestHOME!!<MACADDRLAST4DIGITS>
 ```
 * Escape router's restricted CLI/Shell
 ```bash
@@ -652,8 +653,8 @@ map_hw_timer_interrupt,130: interrupt_id 23
 
 ### Update on New Findings
 ```text
-* Exact SoC & Board ID (BCM63178 / BCM963178DVT):
-  * While marketing specs often list BCM6750, the firmware's build profile (etc/AR2140) and Device Tree (ar2140.dtb) explicitly identify the SoC as Broadcom BCM63178 (BRCM_CHIP=63178, BRCM_BOARD_ID="BCM963178DVT"), running a 3-core ARMv7 Cortex-A7 (vfpv4/neon, lpae) with Broadcom's Archer packet accelerator (archer.ko + cmdlist.ko + pktflow.ko) and dhd.ko + wl.ko Wi-Fi 6 drivers.
+* Exact SoC & Board ID :
+  * While marketing specs often list BCM6750, the firmware's build profile (etc/AR2140) and Device Tree (ar2140.dtb) explicitly identify the SoC as Broadcom BCM63178 (BRCM_CHIP=63178, BRCM_BOARD_ID="BCM963178DVT"), running a 3-core ARMv7 Cortex-A7 (vfpv4/neon, lpae) with Broadcom's Archer packet accelerator (archer.ko + cmdlist.ko + pktflow.ko) and dhd.ko + wl.ko Wi-Fi 6 drivers.BUT the physical cpu says BCM6750 so there's a bit of compatability.
 * Exact Kernel & ABI (Linux 4.1.52):
   * Runs Broadcom's heavily patched Linux 4.1.52 (vermagic=4.1.52 SMP preempt mod_unload ARMv7 p2v8), using Broadcom CMS rather than standard OpenWRT.
 * Exact NAND UBI Layout (mtd4 / mtd5):
@@ -666,4 +667,6 @@ map_hw_timer_interrupt,130: interrupt_id 23
 	* You can host an instant FTP server directly from the router to your PC using busybox tcpsvd -vE 0.0.0.0 2121 busybox ftpd -w / for fast downloads via WinSCP or any FTP downloader tool.
 * Serial Console (ttyAMA0) & Bootargs:
 	* Kernel bootargs from the embedded DTB: console=ttyAMA0 115200 baud 8N1.
+	* Serial header has 5 pins from left to right with leds on top is the following:
+	  VCC - GND - TX - RX - GND
 ```
