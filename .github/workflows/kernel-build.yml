@@ -1,4 +1,3 @@
-
 name: AR2140 Linux Kernel Build
 
 on:
@@ -6,6 +5,7 @@ on:
   push:
     branches:
       - kernelboot-new-openwrt
+      - Software
 
 permissions:
   contents: read
@@ -13,12 +13,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
 
     steps:
       - name: Checkout AR2140 repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install build dependencies
         run: |
@@ -26,36 +25,29 @@ jobs:
           sudo apt-get install -y \
             bc bison flex gcc-arm-linux-gnueabihf \
             libc6-dev-armhf-cross \
-            libssl-dev libelf-dev make python3 file device-tree-compiler
+            libssl-dev libelf-dev make python3 file
 
       - name: Download Linux 7.3.10
         run: |
           git clone --depth 1 --branch v7.3.10 \
-            https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git linux
+            https://kernel.org linux
 
       - name: Download BusyBox
         run: |
           git clone --depth 1 --branch 1_37_0 \
-            https://git.busybox.net/busybox busybox
+            https://busybox.net busybox
 
       - name: Build static ARM BusyBox
         working-directory: busybox
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- defconfig
-
           sed -i 's/^CONFIG_SHA1_HWACCEL=y/# CONFIG_SHA1_HWACCEL is not set/' .config
           sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
           sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
-
           grep -q '^CONFIG_STATIC=y' .config || echo 'CONFIG_STATIC=y' >> .config
-
-          yes "" | make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- oldconfig
-
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
           make -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-
-
-          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- \
-            CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
-
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
           file "$GITHUB_WORKSPACE/initramfs/bin/busybox"
 
       - name: Create initramfs
@@ -73,7 +65,7 @@ jobs:
             'mount -t proc proc /proc' \
             'mount -t sysfs sysfs /sys' \
             'mount -t tmpfs tmpfs /tmp' \
-            'echo 0 > /proc/sys/kernel/sysrq' \
+            'echo 0 > /proc/sys/kernel/sysrq 2>/dev/null || true' \
             '' \
             'echo' \
             'echo "================================"' \
@@ -83,6 +75,7 @@ jobs:
             'echo' \
             'echo "BusyBox userspace ready."' \
             'echo' \
+            '' \
             'exec /bin/sh -i </dev/console >/dev/console 2>&1' \
             > initramfs/init
 
@@ -142,6 +135,7 @@ jobs:
           scripts/config --enable SYSTEMPORT
 
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+          grep -E "CONFIG_(SYSTEMPORT|NET_DSA_BCM_SF2|MTD_NAND_BRCMNAND)=" .config
 
       - name: Compile kernel
         working-directory: linux
@@ -154,20 +148,12 @@ jobs:
             CROSS_COMPILE=arm-linux-gnueabihf- \
             zImage
 
-            - name: Collect artifacts
+      - name: Collect artifacts
         run: |
           mkdir -p artifacts
           cp linux/arch/arm/boot/zImage artifacts/
           cp linux/.config artifacts/kernel.config
           cp linux/System.map artifacts/
-
-          git show origin/Software:ar2140-mainline.dtb \
-            > artifacts/ar2140-mainline.dtb
-
-          test -s artifacts/ar2140-mainline.dtb
-
-          echo "Build artifacts:"
-          ls -lh artifacts/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
