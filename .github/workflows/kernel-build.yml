@@ -154,10 +154,9 @@ jobs:
             CROSS_COMPILE=arm-linux-gnueabihf- \
             zImage
 
-      - name: Collect artifacts
+            - name: Collect artifacts
         run: |
           mkdir -p artifacts
-
           cp linux/arch/arm/boot/zImage artifacts/
           cp linux/.config artifacts/kernel.config
           cp linux/System.map artifacts/
