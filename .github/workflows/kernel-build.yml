@@ -42,13 +42,20 @@ jobs:
         working-directory: busybox
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- defconfig
+
           sed -i 's/^CONFIG_SHA1_HWACCEL=y/# CONFIG_SHA1_HWACCEL is not set/' .config
           sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
           sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
+
           grep -q '^CONFIG_STATIC=y' .config || echo 'CONFIG_STATIC=y' >> .config
-          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+
+          yes "" | make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- oldconfig
+
           make -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-
-          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
+
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- \
+            CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
+
           file "$GITHUB_WORKSPACE/initramfs/bin/busybox"
 
       - name: Create initramfs
@@ -136,6 +143,7 @@ jobs:
           scripts/config --enable SYSTEMPORT
 
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+
           grep -E "CONFIG_(SYSTEMPORT|NET_DSA_BCM_SF2|MTD_NAND_BRCMNAND)=" .config
 
       - name: Compile kernel
