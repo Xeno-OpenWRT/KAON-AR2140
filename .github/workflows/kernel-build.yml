@@ -1,3 +1,4 @@
+
 name: AR2140 Linux Kernel Build
 
 on:
@@ -16,6 +17,8 @@ jobs:
     steps:
       - name: Checkout AR2140 repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install build dependencies
         run: |
@@ -23,7 +26,7 @@ jobs:
           sudo apt-get install -y \
             bc bison flex gcc-arm-linux-gnueabihf \
             libc6-dev-armhf-cross \
-            libssl-dev libelf-dev make python3 file
+            libssl-dev libelf-dev make python3 file device-tree-compiler
 
       - name: Download Linux 7.3.10
         run: |
@@ -39,14 +42,20 @@ jobs:
         working-directory: busybox
         run: |
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- defconfig
+
           sed -i 's/^CONFIG_SHA1_HWACCEL=y/# CONFIG_SHA1_HWACCEL is not set/' .config
           sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
           sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
+
           grep -q '^CONFIG_STATIC=y' .config || echo 'CONFIG_STATIC=y' >> .config
+
           yes "" | make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- oldconfig
+
           make -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-
-          mkdir -p "$GITHUB_WORKSPACE/initramfs"
-          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
+
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- \
+            CONFIG_PREFIX="$GITHUB_WORKSPACE/initramfs" install
+
           file "$GITHUB_WORKSPACE/initramfs/bin/busybox"
 
       - name: Create initramfs
@@ -64,6 +73,7 @@ jobs:
             'mount -t proc proc /proc' \
             'mount -t sysfs sysfs /sys' \
             'mount -t tmpfs tmpfs /tmp' \
+            'echo 0 > /proc/sys/kernel/sysrq' \
             '' \
             'echo' \
             'echo "================================"' \
@@ -73,7 +83,6 @@ jobs:
             'echo' \
             'echo "BusyBox userspace ready."' \
             'echo' \
-            '' \
             'exec /bin/sh -i </dev/console >/dev/console 2>&1' \
             > initramfs/init
 
@@ -99,6 +108,9 @@ jobs:
           scripts/config --set-str LOCALVERSION "-DarkFury-AR2140"
           scripts/config --disable LOCALVERSION_AUTO
 
+          # Disable serial SysRq break spam
+          scripts/config --disable MAGIC_SYSRQ_SERIAL
+
           # Broadcom NAND & UBI Flash Support
           scripts/config --enable MTD
           scripts/config --enable MTD_RAW_NAND
@@ -108,20 +120,26 @@ jobs:
           scripts/config --enable MTD_UBI
           scripts/config --enable UBIFS_FS
 
-          # Broadcom Ethernet & Switch Support
-          scripts/config --enable NET_VENDOR_BROADCOM
-          scripts/config --enable B53
-          scripts/config --enable B53_MMAP_DRIVER
-          scripts/config --enable NET_DSA
-          scripts/config --enable NET_DSA_BCM_SF2
-          scripts/config --enable SYSTEMPORT
-          scripts/config --enable BROADCOM_PHY
-          scripts/config --enable BCM7XXX_PHY
-
-          # Broadcom SMP (all 3 CPU cores)
+          # Broadcom SystemPort & Starfighter-2 Switch Support
           scripts/config --enable ARCH_BCM
           scripts/config --enable ARCH_BCMBCA
           scripts/config --enable ARCH_BCM_63XX
+          scripts/config --enable ARCH_BRCMSTB
+          scripts/config --enable NET_VENDOR_BROADCOM
+          scripts/config --enable FIXED_PHY
+          scripts/config --enable PHYLIB
+          scripts/config --enable BROADCOM_PHY
+          scripts/config --enable BCM7XXX_PHY
+          scripts/config --enable MDIO_BUS_MUX
+          scripts/config --enable MDIO_BUS_MUX_MMIOREG
+          scripts/config --enable NET_SWITCHDEV
+          scripts/config --enable NET_DSA
+          scripts/config --enable NET_DSA_TAG_BRCM
+          scripts/config --enable NET_DSA_TAG_BRCM_PREPEND
+          scripts/config --enable B53
+          scripts/config --enable B53_MMAP_DRIVER
+          scripts/config --enable NET_DSA_BCM_SF2
+          scripts/config --enable SYSTEMPORT
 
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
 
@@ -139,10 +157,18 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p artifacts
+
           cp linux/arch/arm/boot/zImage artifacts/
           cp linux/.config artifacts/kernel.config
           cp linux/System.map artifacts/
-          cp ar2140.dtb artifacts/ar2140-stock.dtb
+
+          git show origin/Software:ar2140-mainline.dtb \
+            > artifacts/ar2140-mainline.dtb
+
+          test -s artifacts/ar2140-mainline.dtb
+
+          echo "Build artifacts:"
+          ls -lh artifacts/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
