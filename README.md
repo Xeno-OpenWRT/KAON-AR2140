@@ -51,8 +51,10 @@ So I recently got my hands on the Maxis WiFi 6 Router with their new WiFi 6 Home
 * Known Security Advisories:
   * CVE-2024-3659: Authenticated OS command injection vulnerability in the administrative web portal affecting firmware versions prior to 4.2.16 (tested down to 3.2.46).
 * UART / Serial Console:
-  * Standard 3.3V TTL UART pads are present on the PCB (GND, TX, RX, VCC(DONT USE FOR UART))
+  * Standard 3.3V TTL UART pads are present on the PCB
 	* Typical Broadcom CFE / U-Boot baud rate is 115200
+	* Pin Configuration is < VCC - GND - TX - RX - GND > 
+	(with leds on top)
 ```
 
 ### Unlocking & Entering an Unrestricted Root Shell
